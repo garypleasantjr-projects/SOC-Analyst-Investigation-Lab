@@ -16,6 +16,7 @@ Four distinct domain identities experienced Kerberos pre-authentication failures
 | Domain controller | DC01 — Windows Server 2022, UTM |
 | Domain controller IP | 172.16.121.10 |
 | Domain member | Windows 11 Pro, VMware Fusion |
+| Domain member Wazuh agent | Windows11EndpointVM (ID 001), 172.16.121.131 |
 | SIEM | Wazuh on Ubuntu Server |
 | Organizational unit | SOC-Test-Users |
 | Authentication protocol | Kerberos |
@@ -78,6 +79,10 @@ This pattern is consistent with password spraying, in which an attacker tests a 
 
 The client address is an IPv4-mapped IPv6 representation of 172.16.121.131. The Wazuh agent address identifies the reporting domain controller, not the authentication source. The service name identifies the Kerberos ticket-granting service. These failures occurred at pre-authentication and do not demonstrate successful TGT issuance.
 
+### Source host identification
+
+The Wazuh agent inventory lists Windows11EndpointVM (agent ID 001) as active at 172.16.121.131, matching the client address in all four Kerberos failures. This supports attribution of the simulated activity to the Windows 11 endpoint. The inventory snapshot provides contextual asset identification, but does not independently establish historical IP assignment at the exact event times or identify the originating process.
+
 ### Wazuh event details
 
 ![Finance Kerberos failure details](evidence/08-wazuh-finance01.webp)
@@ -114,7 +119,7 @@ The mapping describes the authorized simulation and the observed authentication 
 
 The reviewed telemetry establishes four failed Kerberos pre-authentication attempts involving distinct domain identities and a common source address. It does not independently establish whether the same password was attempted against every account, the originating process, the identity of an attacker, or whether any subsequent authentication succeeded.
 
-In a production environment, similar activity could also originate from authorized security testing or an application using outdated credentials. Source-host ownership and address assignment would require verification. Successful authentication and post-authentication activity were not reviewed, so absence of compromise cannot be conclusively established.
+In a production environment, similar activity could also originate from authorized security testing or an application using outdated credentials. The Wazuh inventory corroborates the source-host association in this lab; historical address assignment and source-host ownership would still require verification in a production investigation. Successful authentication and post-authentication activity were not reviewed, so absence of compromise cannot be conclusively established.
 
 ## 8. Recommended Response
 
