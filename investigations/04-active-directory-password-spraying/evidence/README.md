@@ -1,6 +1,6 @@
 # Investigation 04 — Evidence
 
-Original lab screenshots supporting the investigation. Upload the WebP files listed below to this folder using their exact filenames; the investigation README references these relative paths.
+Original lab screenshots supporting the investigation.
 
 | Filename | Evidence |
 |---|---|
