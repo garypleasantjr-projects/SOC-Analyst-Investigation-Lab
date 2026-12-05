@@ -136,7 +136,7 @@ The activity was generated as an authorized simulated attack within an isolated 
 
 ## Evidence and References
 
-The screenshot references above correspond to the evidence folder for this investigation. Screenshot files are pending upload.
+The screenshot references above correspond to the evidence folder for this investigation.
 
 - [Microsoft — Windows Security Event 4771](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4771)
 - [MITRE ATT&CK — Password Spraying](https://attack.mitre.org/techniques/T1110/003/)
