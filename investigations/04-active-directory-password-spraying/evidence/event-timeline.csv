@@ -1,0 +1,5 @@
+dc_local_date,dc_local_time,wazuh_display_time,target_user,event_record_id,client_address,client_port,event_id,failure_code,pre_auth_type,service_name,reporting_computer,wazuh_rule_id,wazuh_rule_level
+2026-12-05,13:07:04,13:07:05.696,finance01,10923,::ffff:172.16.121.131,63363,4771,0x18,2,krbtgt/SOCLAB,DC01.soclab.test,60104,5
+2026-12-05,13:07:14,13:07:15.300,hr01,10933,::ffff:172.16.121.131,63379,4771,0x18,2,krbtgt/SOCLAB,DC01.soclab.test,60104,5
+2026-12-05,13:07:26,13:07:27.434,engineering01,10946,::ffff:172.16.121.131,63410,4771,0x18,2,krbtgt/SOCLAB,DC01.soclab.test,60104,5
+2026-12-05,13:07:33,13:07:34.858,support01,10947,::ffff:172.16.121.131,63428,4771,0x18,2,krbtgt/SOCLAB,DC01.soclab.test,60104,5
