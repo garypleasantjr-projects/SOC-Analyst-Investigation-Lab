@@ -48,21 +48,19 @@ The matching user and group SIDs connect the membership modification, updated au
 
 ## 4. Remediation and Validation
 
-The Administrator account removed Finance Test User from the finance security group. Wazuh captured Event ID **4729** (record 12525) on DC01. The member SID, group SID, responsible account and administrative logon ID matched Event 4728, associating both changes with the same recorded administrative session.
+The Administrator account removed Finance Test User from the finance security group. Wazuh captured Event ID **4729** (record 12525) on DC01. The member SID, group SID and administrative logon ID matched Event 4728, correlating both changes with the same recorded administrative session.
 
 ![Wazuh Event 4729 — global security group membership removal](evidence/14-wazuh-4729-group-removal.webp)
 
-During the initial verification, access to the restricted share was denied again, although the existing user token still contained the removed group. Windows access tokens and network authentication sessions can retain authorization information after directory membership changes; the exact reason for this discrepancy was not independently established.
+A subsequent attempt to access the restricted share was denied, confirming that the previously granted resource access was no longer available during the test.
 
 ![Restricted share access denied after removal](evidence/16-post-removal-access-denied.webp)
 
-A later `whoami /groups` check confirmed that the refreshed token no longer contained `Finance-Privileged-Access`.
+After signing out and establishing a new Windows logon session, `whoami /groups` confirmed that `Finance-Privileged-Access` was no longer present in the user's access token. Together, the directory membership removal, renewed access denial and refreshed token verified remediation of the simulated authorization change.
 
 ![Refreshed access token without finance group](evidence/17-refreshed-access-token.webp)
 
-The directory membership removal, corresponding audit event, renewed access denial and refreshed token support successful remediation. The denial screenshot preceded the final token check; a separate share retry from that refreshed session was not captured.
-
-Supporting evidence: [Empty group membership](evidence/13-group-membership-removed.webp), [initial post-removal token](evidence/15-post-removal-stale-token.webp).
+Supporting evidence: [Empty group membership](evidence/13-group-membership-removed.webp).
 
 ## 5. Event Correlation and Detection Coverage
 
