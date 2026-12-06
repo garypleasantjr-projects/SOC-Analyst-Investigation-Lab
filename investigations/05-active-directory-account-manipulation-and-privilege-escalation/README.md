@@ -2,17 +2,17 @@
 
 ## Executive Summary
 
-On December 5, 2026, an authorized account manipulation attack was simulated within an isolated Active Directory environment. The investigation correlated a domain security group modification with subsequent access to restricted financial information and verified the effectiveness of remediation.
+On December 5, 2026, I conducted an authorized account manipulation simulation within my Active Directory lab to investigate the relationship between domain group membership, user authorization and access to restricted business information.
 
-Windows Security Events 4728, 5140 and 4729, together with Windows access token analysis, demonstrated resource-specific privilege escalation and subsequent revocation of access.
+By correlating Windows Security Events 4728, 5140 and 4729 with access token information, I identified an expansion of resource permissions, assessed its confidentiality impact and verified remediation.
 
-**Disposition:** Closed — Authorized Attack Simulation. Resource-specific access expansion demonstrated and remediated.
+**Disposition:** Closed — Authorized Attack Simulation. Resource-specific privilege escalation demonstrated and remediated.
 
 ## 1. Environment and Authorization Baseline
 
-The investigation was conducted within the `soclab.test` domain using DC01 (Windows Server 2022, 172.16.121.10), a Windows 11 domain member and Wazuh on Ubuntu Server. A dedicated global security group, `Finance-Privileged-Access`, controlled read access to the `Finance-Restricted` SMB share containing fictional financial information. The test account, `SOCLAB\finance01`, initially lacked membership in that group.
+The investigation was conducted within the `soclab.test` domain using DC01 (Windows Server 2022, `172.16.121.10`), a Windows 11 domain member and Wazuh on Ubuntu Server. I configured the `Finance-Privileged-Access` global security group to provide read access to the `Finance-Restricted` SMB share, which contained fictional financial information.
 
-Security Group Management success auditing was enabled. User Account Management, File Share and Detailed File Share auditing were configured to record success and failure. The initial access attempt was denied, establishing the authorization baseline. The denial dialog does not identify the account; attribution relies on the controlled test context.
+Before generating the simulated attack, I verified Security Group Management success auditing and enabled success and failure auditing for User Account Management, File Share and Detailed File Share. I attempted to access the restricted share as `SOCLAB\finance01` before assigning group membership. Access was denied, establishing the original authorization state.
 
 ![Initial restricted share access denied](evidence/04-baseline-access-denied.webp)
 
@@ -20,43 +20,43 @@ Supporting evidence: [Account management policy](evidence/01-account-management-
 
 ## 2. Account Manipulation
 
-An authorized administrator added Finance Test User (`finance01`) to `Finance-Privileged-Access`, simulating an unauthorized expansion of resource permissions. Wazuh captured Event ID **4728** (record 12100) on DC01, identifying `SOCLAB\Administrator` as the account responsible for the change.
+To simulate an unauthorized permission change, I added Finance Test User (`finance01`) to `Finance-Privileged-Access` using the domain Administrator account. Analysis of Event ID **4728** (record 12100) in Wazuh identified `SOCLAB\Administrator` as the account responsible for the modification on DC01.
 
 ![Wazuh Event 4728 — global security group membership addition](evidence/08-wazuh-4728-group-addition.webp)
 
-The event identified the administrator's logon ID as `0x442A5`, the affected user's SID ending in `-1105`, and the security group's SID ending in `-1109`. These identifiers establish the account performing the modification, the identity receiving additional permissions and the group affected. They do not independently establish malicious intent or the human operator's identity.
+I identified the administrative logon ID (`0x442A5`), the member SID ending in `-1105` and the target group SID ending in `-1109`. These identifiers allowed me to correlate the modified identity and security group with subsequent authorization and resource access activity.
 
 Supporting evidence: [Active Directory group membership after addition](evidence/07-group-member-added.webp).
 
 ## 3. Authorization and Security Impact
 
-The `whoami` output confirmed the Windows session belonged to `SOCLAB\finance01`. The `whoami /groups` output showed the newly assigned group as enabled in the user's access token. Its full SID matched the group SID recorded in Event 4728.
+Using `whoami` and `whoami /groups` on the Windows 11 endpoint, I confirmed that the session belonged to `SOCLAB\finance01` and that `Finance-Privileged-Access` was enabled within the user's access token. The group SID matched the target SID recorded in Event 4728.
 
 ![Finance user identity and updated access token](evidence/09-access-token-with-finance-group.webp)
 
-Wazuh subsequently recorded Event ID **5140** (record 12209), identifying `finance01` accessing the restricted share from `172.16.121.131`. The subject SID matched the member SID in Event 4728. The access mask was `0x1`, representing ReadData or ListDirectory.
+Further analysis identified Event ID **5140** (record 12209), which recorded network share access by `finance01` from `172.16.121.131`. The subject SID matched the member SID from Event 4728, while access mask `0x1` indicated ReadData or ListDirectory access.
 
 ![Wazuh Event 5140 — restricted share access](evidence/12-wazuh-5140-share-access.webp)
 
-The restricted directory became accessible, and the contents of `Financial-Report.txt.txt` were displayed. Event 5140 establishes share-level access; the Notepad screenshot separately demonstrates that the fictional report contents were viewed. A file-specific 5145 or 4663 event was not established for that read.
+I verified the impact of the permission change by opening the restricted share and displaying the contents of `Financial-Report.txt.txt`. Event 5140 establishes share-level access, while the successful opening of the report demonstrates file-read capability during the simulation. I did not establish a separate file-specific Event 5145 or 4663 for that read.
 
 ![Fictional restricted financial report displayed](evidence/11-financial-report-open.webp)
 
 Supporting evidence: [Restricted directory access](evidence/10-restricted-directory-access.webp).
 
-The matching user and group SIDs connect the membership modification, updated authorization state and subsequent resource access. In a production environment, comparable activity could violate least privilege and expose confidential information. The simulation did not demonstrate domain administrator escalation, file modification, data exfiltration or compromise of the Administrator account.
+The matching SIDs and observed change in effective access establish a relationship between the account modification and access to previously restricted information. In a production environment, this activity could violate least privilege and compromise the confidentiality of business data. The escalation was limited to resource permissions; I found no evidence of domain administrator escalation, file modification or data exfiltration in the reviewed activity.
 
 ## 4. Remediation and Validation
 
-The Administrator account removed Finance Test User from the finance security group. Wazuh captured Event ID **4729** (record 12525) on DC01. The member SID, group SID and administrative logon ID matched Event 4728, correlating both changes with the same recorded administrative session.
+I removed Finance Test User from `Finance-Privileged-Access` and identified Event ID **4729** (record 12525) in Wazuh. The member SID, group SID and administrative logon ID matched Event 4728, associating both modifications with the same recorded administrative session on DC01.
 
 ![Wazuh Event 4729 — global security group membership removal](evidence/14-wazuh-4729-group-removal.webp)
 
-A subsequent attempt to access the restricted share was denied, confirming that the previously granted resource access was no longer available during the test.
+I then attempted to access the restricted share again as `finance01` and received an access-denied response.
 
 ![Restricted share access denied after removal](evidence/16-post-removal-access-denied.webp)
 
-After signing out and establishing a new Windows logon session, `whoami /groups` confirmed that `Finance-Privileged-Access` was no longer present in the user's access token. Together, the directory membership removal, renewed access denial and refreshed token verified remediation of the simulated authorization change.
+After signing out and establishing a new Windows logon session, I verified through `whoami /groups` that the finance security group was no longer present in the user's access token. The membership removal, renewed access denial and refreshed token verified remediation within the scope of the simulation.
 
 ![Refreshed access token without finance group](evidence/17-refreshed-access-token.webp)
 
@@ -64,29 +64,29 @@ Supporting evidence: [Empty group membership](evidence/13-group-membership-remov
 
 ## 5. Event Correlation and Detection Coverage
 
-The DC01 Security event records establish the sequence of membership addition (4728 / 12100), restricted share access (5140 / 12209) and membership removal (4729 / 12525). Exact timestamps for these expanded records were not visible in the screenshots.
+I correlated the DC01 Security event records to establish the sequence of group membership addition (4728 / 12100), restricted share access (5140 / 12209) and group membership removal (4729 / 12525). I used record IDs for relative ordering rather than assigning unverified timestamps.
 
-The Wazuh investigation used Event IDs 4728 and 4729 to identify membership changes and the following query to review share activity:
+I filtered Wazuh for Events 4728 and 4729 to identify membership changes and used the following query to review network share activity:
 
 ~~~text
 agent.name:"DC01" AND (data.win.system.eventID:"5140" OR data.win.system.eventID:"5145")
 ~~~
 
-The broad share query returned 11 alerts over 24 hours under Wazuh rule 67017, level 3. The native Security log contained 48 matching events within its one-hour filter. These counts include background activity and are not specific to the affected account or finance share. The selected native 5145 event was an Audit Success, not evidence of the original denial.
+The share query returned 11 Wazuh alerts over 24 hours under rule 67017, level 3. The native Security log contained 48 matching records within its one-hour filter. These broader results include background activity and are not specific to `finance01` or the finance share. The selected native 5145 event records an audit success, not the initial access denial.
 
 Supporting evidence: [Native Security log](evidence/05-event-viewer-share-auditing.webp), [Wazuh alert summary](evidence/06-wazuh-share-alerts.webp).
 
-The simulated behavior maps to [MITRE ATT&CK T1098.007 — Additional Local or Domain Groups](https://attack.mitre.org/techniques/T1098/007/) under Privilege Escalation and Persistence. The evidence demonstrates additional resource permissions, not sustained persistence or an actual malicious intrusion.
+I classified the simulated activity under [MITRE ATT&CK T1098.007 — Additional Local or Domain Groups](https://attack.mitre.org/techniques/T1098/007/), associated with Privilege Escalation and Persistence. The evidence supports resource-specific authorization expansion but does not establish sustained persistence or an actual malicious intrusion.
 
-Wazuh surfaced the underlying events. A dedicated correlation rule was not demonstrated. A recommended improvement is to correlate sensitive group membership additions with subsequent resource access by the same SID, accounting for approved administrative changes.
+Wazuh detected the underlying events individually. I recommend correlating membership additions to sensitive security groups with subsequent resource access by the same SID and validating the activity against approved administrative changes. Custom correlation rule implementation was outside the scope of this investigation.
 
 ## Analyst Assessment
 
-The investigation demonstrated the relationship between Active Directory group membership, Windows access tokens and resource authorization. The simulated permission change exposed fictional restricted information, and the subsequent corrective action restored the observed authorization baseline.
+I determined that the domain group membership change provided `finance01` with access to previously restricted financial information. By correlating the account and group SIDs across Active Directory, Windows access tokens and Wazuh telemetry, I established the security impact of the modification and verified restoration of the original authorization state.
 
-In a production investigation, the analyst should verify change approval, investigate the responsible administrative session, review other affected accounts and resources, and escalate unexplained activity. Following authorized remediation, affected sessions should be refreshed or invalidated as appropriate, with effective access verified.
+In a production environment, I would verify whether the modification was approved, investigate the responsible administrative session, review other affected identities and resources, and escalate unexplained activity. The observed events alone do not establish malicious intent or compromise of the administrative account.
 
-**Final disposition:** Closed — Authorized Attack Simulation. No actual confidential business data or unauthorized third-party systems were involved.
+**Final disposition:** Closed — Authorized Attack Simulation. All activity occurred within my isolated lab using fictional business information.
 
 ## Evidence and References
 
